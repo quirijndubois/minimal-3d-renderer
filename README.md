@@ -1,1 +1,1 @@
-[https://quirijndubois.github.io/minimal-3d-renderer/]
+https://quirijndubois.github.io/minimal-3d-renderer
