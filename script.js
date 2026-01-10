@@ -4,14 +4,21 @@ game.height = 800
 const input = document.getElementById('fileInput');
 const ctx = game.getContext('2d')
 
-
-
 const scaleSlider = document.getElementById('scaleSlider');
+const fovSlider = document.getElementById('fovSlider');
 
-let scale = 1;;
+let FOV = 1;
+let scale = 1;
+
+let lightDirection = normalize({ x: -1, y: .3, z: 0 });
+let ambientLight = 0.1;
 
 scaleSlider.addEventListener('input', () => {
 	scale = Math.pow(10, parseFloat(scaleSlider.value));
+});
+
+fovSlider.addEventListener('input', () => {
+	FOV = Math.pow(10, parseFloat(fovSlider.value));
 });
 
 let vertices = [];
@@ -110,7 +117,6 @@ function getFileContents() {
 		loadModel(contents);
 	};
 
-
 	reader.readAsText(file); // use readAsArrayBuffer or readAsDataURL if needed
 }
 
@@ -143,6 +149,11 @@ function clamp(min, max, value) {
 
 function dotProduct(a, b) {
 	return a.x * b.x + a.y * b.y + a.z * b.z
+}
+
+function normalize(v) {
+	let length = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+	return { 'x': v.x / length, 'y': v.y / length, 'z': v.z / length }
 }
 
 function clear(background = 'black') {
@@ -187,11 +198,7 @@ function calculateNormal(a, b, c) {
 	let ab = { 'x': b.x - a.x, 'y': b.y - a.y, 'z': b.z - a.z }
 	let ac = { 'x': c.x - a.x, 'y': c.y - a.y, 'z': c.z - a.z }
 	let normal = { 'x': ab.y * ac.z - ab.z * ac.y, 'y': ab.z * ac.x - ab.x * ac.z, 'z': ab.x * ac.y - ab.y * ac.x }
-	let length = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z)
-	normal.x /= length
-	normal.y /= length
-	normal.z /= length
-	return normal
+	return normalize(normal)
 }
 
 function UVtoPix(x, y) {
@@ -201,7 +208,7 @@ function UVtoPix(x, y) {
 }
 
 function cameraProjection(x, y, z) {
-	return { 'x': x / z, 'y': y / z }
+	return { 'x': x / z * FOV, 'y': y / z * FOV }
 }
 
 function move(object, offset) {
@@ -285,7 +292,9 @@ function update() {
 		let c_projected = cameraProjection(c.x, c.y, c.z)
 		let normal = calculateNormal(a, b, c)
 
-		let brightness = clamp(.1, 1, mapRange(-1, 1, 0, 1, normal.x))
+		let brightness = dotProduct(normal, lightDirection)
+		brightness = clamp(ambientLight, 1, brightness)
+
 		if (dotProduct(normal, a) < 0 && a.z > 0 && b.z > 0 && c.z > 0) {
 			face(a_projected, b_projected, c_projected, brightness)
 		}
@@ -293,4 +302,3 @@ function update() {
 }
 
 setInterval(update, 1000 / 60)
-
