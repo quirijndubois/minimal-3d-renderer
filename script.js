@@ -19,7 +19,7 @@ let enableVertices = true;
 let enableEdges = true;
 let enableFaces = true;
 
-let lightDirection = normalize({ x: -1, y: .3, z: 0 });
+let lightDirection = normalize([-1, .3, 0]);
 let ambientLight = 0.1;
 
 scaleSlider.addEventListener('input', () => { scale = Math.pow(10, parseFloat(scaleSlider.value)) });
@@ -42,7 +42,7 @@ function verticesFromOBJ(file) {
 			const x = parseFloat(parts[1]);
 			const y = parseFloat(parts[2]);
 			const z = parseFloat(parts[3]);
-			vertices.push({ x: x, y: y, z: z });
+			vertices.push([x, y, z]);
 		}
 	}
 	return vertices;
@@ -91,7 +91,7 @@ function normalsFromOBJ(file) {
 			const x = parseFloat(parts[1]);
 			const y = parseFloat(parts[2]);
 			const z = parseFloat(parts[3]);
-			normals.push({ x: x, y: y, z: z });
+			normals.push([x, y, z]);
 		}
 	}
 	return normals;
@@ -155,21 +155,21 @@ function clamp(min, max, value) {
 }
 
 function dotProduct(a, b) {
-	return a.x * b.x + a.y * b.y + a.z * b.z
+	return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 function matrixTransform(v, m) {
-	return {
-		'x': v.x * m[0][0] + v.y * m[0][1] + v.z * m[0][2] + m[0][3],
-		'y': v.x * m[1][0] + v.y * m[1][1] + v.z * m[1][2] + m[1][3],
-		'z': v.x * m[2][0] + v.y * m[2][1] + v.z * m[2][2] + m[2][3],
-	}
+	return [
+		v[0] * m[0][0] + v[1] * m[0][1] + v[2] * m[0][2] + m[0][3],
+		v[0] * m[1][0] + v[1] * m[1][1] + v[2] * m[1][2] + m[1][3],
+		v[0] * m[2][0] + v[1] * m[2][1] + v[2] * m[2][2] + m[2][3],
+	]
 }
 
 
 function normalize(v) {
-	let length = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
-	return { 'x': v.x / length, 'y': v.y / length, 'z': v.z / length }
+	let length = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+	return [v[0] / length, v[1] / length, v[2] / length]
 }
 
 function clear(background = 'black') {
@@ -179,8 +179,8 @@ function clear(background = 'black') {
 
 function mark(x, y) {
 	new_coord = UVtoPix(x, y)
-	x = new_coord.x
-	y = new_coord.y
+	x = new_coord[0]
+	y = new_coord[1]
 
 	ctx.fillStyle = "green"
 	const size = 10
@@ -188,14 +188,14 @@ function mark(x, y) {
 }
 
 function line(a, b) {
-	a = UVtoPix(a.x, a.y)
-	b = UVtoPix(b.x, b.y)
+	a = UVtoPix(a[0], a[1])
+	b = UVtoPix(b[0], b[1])
 
 	ctx.strokeStyle = "green"
 	ctx.lineWidth = 2
 	ctx.beginPath()
-	ctx.moveTo(a.x, a.y)
-	ctx.lineTo(b.x, b.y)
+	ctx.moveTo(a[0], a[1])
+	ctx.lineTo(b[0], b[1])
 	ctx.stroke()
 }
 
@@ -203,42 +203,43 @@ function face(a, b, c, brightness = 1) {
 	let int_value = Math.floor(brightness * 255)
 	ctx.fillStyle = `rgba(${int_value},${int_value},${int_value},1)`
 	ctx.beginPath()
-	const Apix = UVtoPix(a.x, a.y)
-	const Bpix = UVtoPix(b.x, b.y)
-	const Cpix = UVtoPix(c.x, c.y)
-	ctx.moveTo(Apix.x, Apix.y)
-	ctx.lineTo(Bpix.x, Bpix.y)
-	ctx.lineTo(Cpix.x, Cpix.y)
+	const Apix = UVtoPix(a[0], a[1])
+	const Bpix = UVtoPix(b[0], b[1])
+	const Cpix = UVtoPix(c[0], c[1])
+	ctx.moveTo(Apix[0], Apix[1])
+	ctx.lineTo(Bpix[0], Bpix[1])
+	ctx.lineTo(Cpix[0], Cpix[1])
 	ctx.closePath()
 	ctx.fill()
 }
 
 function calculateNormal(a, b, c) {
-	let ab = { 'x': b.x - a.x, 'y': b.y - a.y, 'z': b.z - a.z }
-	let ac = { 'x': c.x - a.x, 'y': c.y - a.y, 'z': c.z - a.z }
-	let normal = { 'x': ab.y * ac.z - ab.z * ac.y, 'y': ab.z * ac.x - ab.x * ac.z, 'z': ab.x * ac.y - ab.y * ac.x }
+	let ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+	let ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+	let normal = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]]
 	return normalize(normal)
 }
 
 function UVtoPix(x, y) {
-	const newx = (x + 1) / 2 * game.width
-	const newy = (-y + 1) / 2 * game.height
-	return { 'x': newx, 'y': newy }
+	return [
+		(x + 1) * 400,
+		(-y + 1) * 400
+	]
 }
 
 function cameraProjection(x, y, z) {
-	return { 'x': x / z * FOV, 'y': y / z * FOV }
+	return [x / z * FOV, y / z * FOV]
 }
 
 function move(object, offset) {
 	let newobject = []
 
 	for (i in object) {
-		newobject.push({
-			'x': object[i].x * scale + offset.x,
-			'y': object[i].y * scale + offset.y,
-			'z': object[i].z * scale + offset.z,
-		})
+		newobject.push([
+			object[i][0] * scale + offset[0],
+			object[i][1] * scale + offset[1],
+			object[i][2] * scale + offset[2],
+		])
 	}
 	return newobject
 }
@@ -265,7 +266,7 @@ function sortFacesByDepth(faces, vertices) {
 	let faceDepths = faces.map(face => {
 		let zSum = 0
 		for (let index of face) {
-			zSum += vertices[index].z
+			zSum += vertices[index][2]
 		}
 		return { face: face, depth: zSum }
 	})
@@ -295,7 +296,7 @@ function update() {
 	angle += 0.001 * deltaTime
 	clear()
 
-	let offset = { 'x': 0, 'y': 0, 'z': 3 }
+	let offset = [0, 0, 3]
 	const rotationMatrix = getRotationMatrixY(angle)
 	let rotated_vertices = rotate(vertices, rotationMatrix)
 	let moved_vertices = move(rotated_vertices, offset)
@@ -303,9 +304,9 @@ function update() {
 	if (enableVertices) {
 		for (i in moved_vertices) {
 			c = moved_vertices[i]
-			let projected = cameraProjection(c.x, c.y, c.z)
-			if (c.z > 0) {
-				mark(projected.x, projected.y)
+			let projected = cameraProjection(c[0], c[1], c[2])
+			if (c[2] > 0) {
+				mark(projected[0], projected[1])
 			}
 		}
 	}
@@ -314,9 +315,9 @@ function update() {
 		for (i in edges) {
 			a = moved_vertices[edges[i][0]]
 			b = moved_vertices[edges[i][1]]
-			let a_projected = cameraProjection(a.x, a.y, a.z)
-			let b_projected = cameraProjection(b.x, b.y, b.z)
-			if (a.z > 0 && b.z > 0) {
+			let a_projected = cameraProjection(a[0], a[1], a[2])
+			let b_projected = cameraProjection(b[0], b[1], b[2])
+			if (a[2] > 0 && b[2] > 0) {
 				line(a_projected, b_projected)
 			}
 		}
@@ -328,14 +329,14 @@ function update() {
 			a = moved_vertices[faces[i][0]]
 			b = moved_vertices[faces[i][1]]
 			c = moved_vertices[faces[i][2]]
-			if (a.z > 0 && b.z > 0 && c.z > 0) {
+			if (a[2] > 0 && b[2] > 0 && c[2] > 0) {
 				let normal = calculateNormal(a, b, c)
 				if (dotProduct(normal, a)) {
 					let brightness = dotProduct(normal, lightDirection)
 					brightness = clamp(ambientLight, 1, brightness)
-					let a_projected = cameraProjection(a.x, a.y, a.z)
-					let b_projected = cameraProjection(b.x, b.y, b.z)
-					let c_projected = cameraProjection(c.x, c.y, c.z)
+					let a_projected = cameraProjection(a[0], a[1], a[2])
+					let b_projected = cameraProjection(b[0], b[1], b[2])
+					let c_projected = cameraProjection(c[0], c[1], c[2])
 					face(a_projected, b_projected, c_projected, brightness)
 				}
 			}
