@@ -158,6 +158,15 @@ function dotProduct(a, b) {
 	return a.x * b.x + a.y * b.y + a.z * b.z
 }
 
+function matrixTransform(v, m) {
+	return {
+		'x': v.x * m[0][0] + v.y * m[0][1] + v.z * m[0][2] + m[0][3],
+		'y': v.x * m[1][0] + v.y * m[1][1] + v.z * m[1][2] + m[1][3],
+		'z': v.x * m[2][0] + v.y * m[2][1] + v.z * m[2][2] + m[2][3],
+	}
+}
+
+
 function normalize(v) {
 	let length = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
 	return { 'x': v.x / length, 'y': v.y / length, 'z': v.z / length }
@@ -234,16 +243,20 @@ function move(object, offset) {
 	return newobject
 }
 
+function getRotationMatrixY(angle) {
+	return [
+		[Math.cos(angle), 0, Math.sin(angle), 0],
+		[0, 1, 0, 0],
+		[-Math.sin(angle), 0, Math.cos(angle), 0],
+		[0, 0, 0, 1],
+	]
+}
 
-function rotateY(object, angle) {
+function rotate(object, matrix) {
 	let newobject = []
 
 	for (i in object) {
-		newobject.push({
-			'x': object[i].x * Math.cos(angle) + object[i].z * Math.sin(angle),
-			'y': object[i].y,
-			'z': -object[i].x * Math.sin(angle) + object[i].z * Math.cos(angle),
-		})
+		newobject.push(matrixTransform(object[i], matrix))
 	}
 	return newobject
 }
@@ -283,7 +296,8 @@ function update() {
 	clear()
 
 	let offset = { 'x': 0, 'y': 0, 'z': 3 }
-	let rotated_vertices = rotateY(vertices, angle)
+	const rotationMatrix = getRotationMatrixY(angle)
+	let rotated_vertices = rotate(vertices, rotationMatrix)
 	let moved_vertices = move(rotated_vertices, offset)
 
 	if (enableVertices) {
