@@ -1,10 +1,13 @@
 game.width = 800
 game.height = 800
 
-vertices = []
-edges = []
-faces = []
-normals = []
+const input = document.getElementById('fileInput');
+const ctx = game.getContext('2d')
+
+let vertices = [];
+let edges = [];
+let faces = [];
+let normals = [];
 
 function verticesFromOBJ(file) {
 	const lines = file.split('\n');
@@ -39,7 +42,6 @@ function edgesFromOBJ(file) {
 }
 
 function facesFromOBJ(file) {
-
 	const lines = file.split('\n');
 	const faces = [];
 	for (let line of lines) {
@@ -86,10 +88,7 @@ function quadsToTriangles(faces) {
 
 
 function getFileContents() {
-	const input = document.getElementById('fileInput');
-
 	if (!input || !input.files || input.files.length === 0) {
-		console.error('No file selected');
 		return;
 	}
 
@@ -102,33 +101,20 @@ function getFileContents() {
 		edges = edgesFromOBJ(contents);
 		faces = quadsToTriangles(facesFromOBJ(contents));
 		normals = normalsFromOBJ(contents);
-		console.log('Vertices:', vertices);
-		console.log('Edges:', edges);
-		console.log('Faces:', faces);
-		console.log('Normals:', normals);
 	};
 
 	reader.readAsText(file); // use readAsArrayBuffer or readAsDataURL if needed
 }
 
 getFileContents();
-
-
-
-ctx = game.getContext('2d')
+input.addEventListener('change', getFileContents, false);
 
 function mapRange(a, b, c, d, value) {
 	return (value - a) / (b - a) * (d - c) + c
 }
 
 function clamp(min, max, value) {
-	if (value < min) {
-		return min
-	} else if (value > max) {
-		return max
-	} else {
-		return value
-	}
+	return Math.min(Math.max(value, min), max)
 }
 
 function dotProduct(a, b) {
