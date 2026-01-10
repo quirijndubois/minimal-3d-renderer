@@ -4,6 +4,16 @@ game.height = 800
 const input = document.getElementById('fileInput');
 const ctx = game.getContext('2d')
 
+
+
+const scaleSlider = document.getElementById('scaleSlider');
+
+let scale = 1;;
+
+scaleSlider.addEventListener('input', () => {
+	scale = Math.pow(10, parseFloat(scaleSlider.value));
+});
+
 let vertices = [];
 let edges = [];
 let faces = [];
@@ -97,18 +107,32 @@ function getFileContents() {
 
 	reader.onload = function(event) {
 		const contents = event.target.result;
-		vertices = verticesFromOBJ(contents);
-		edges = edgesFromOBJ(contents);
-		faces = quadsToTriangles(facesFromOBJ(contents));
-		normals = normalsFromOBJ(contents);
+		loadModel(contents);
 	};
 
+
 	reader.readAsText(file); // use readAsArrayBuffer or readAsDataURL if needed
+}
+
+function loadModel(file) {
+	vertices = verticesFromOBJ(file);
+	edges = edgesFromOBJ(file);
+	faces = quadsToTriangles(facesFromOBJ(file));
+	normals = normalsFromOBJ(file);
 }
 
 getFileContents();
 input.addEventListener('change', getFileContents, false);
 
+window.addEventListener("load", () => {
+	loadDefaultModel();
+});
+
+function loadDefaultModel() {
+	fetch("monkey.obj")
+		.then(res => res.arrayBuffer())
+		.then(buffer => { loadModel(new TextDecoder().decode(buffer)) })
+}
 function mapRange(a, b, c, d, value) {
 	return (value - a) / (b - a) * (d - c) + c
 }
@@ -185,9 +209,9 @@ function move(object, offset) {
 
 	for (i in object) {
 		newobject.push({
-			'x': object[i].x + offset.x,
-			'y': object[i].y + offset.y,
-			'z': object[i].z + offset.z,
+			'x': object[i].x * scale + offset.x,
+			'y': object[i].y * scale + offset.y,
+			'z': object[i].z * scale + offset.z,
 		})
 	}
 	return newobject
