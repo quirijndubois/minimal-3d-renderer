@@ -235,7 +235,9 @@ function update() {
 	for (i in moved_vertices) {
 		c = moved_vertices[i]
 		let projected = cameraProjection(c.x, c.y, c.z)
-		mark(projected.x, projected.y)
+		if (c.z > 0) {
+			mark(projected.x, projected.y)
+		}
 	}
 
 	for (i in edges) {
@@ -243,7 +245,9 @@ function update() {
 		b = moved_vertices[edges[i][1]]
 		let a_projected = cameraProjection(a.x, a.y, a.z)
 		let b_projected = cameraProjection(b.x, b.y, b.z)
-		line(a_projected, b_projected)
+		if (a.z > 0 && b.z > 0) {
+			line(a_projected, b_projected)
+		}
 	}
 
 	faces = sortFacesByDepth(faces, moved_vertices)
@@ -258,13 +262,11 @@ function update() {
 		let normal = calculateNormal(a, b, c)
 
 		let brightness = clamp(.1, 1, mapRange(-1, 1, 0, 1, normal.x))
-		if (dotProduct(normal, a) < 0) {
+		if (dotProduct(normal, a) < 0 && a.z > 0 && b.z > 0 && c.z > 0) {
 			face(a_projected, b_projected, c_projected, brightness)
 		}
 	}
 }
 
 setInterval(update, 1000 / 60)
-
-
 
