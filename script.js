@@ -266,11 +266,12 @@ let angle = 0
 
 let lastTime = 0
 let FPS = 0
+let deltaTime = 0
 const smoothing = 0.9
 
 function update() {
 	if (lastTime !== 0) {
-		const deltaTime = performance.now() - lastTime;
+		deltaTime = performance.now() - lastTime;
 		const currentFPS = 1000 / deltaTime;
 		FPS = FPS * smoothing + currentFPS * (1 - smoothing);
 	}
@@ -278,7 +279,7 @@ function update() {
 
 	fpsDisplay.textContent = `${FPS.toFixed(0)}`
 
-	angle += 0.01
+	angle += 0.001 * deltaTime
 	clear()
 
 	let offset = { 'x': 0, 'y': 0, 'z': 3 }
