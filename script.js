@@ -6,20 +6,27 @@ const ctx = game.getContext('2d')
 
 const scaleSlider = document.getElementById('scaleSlider');
 const fovSlider = document.getElementById('fovSlider');
+const vertexBox = document.getElementById('vertexCheckbox');
+const edgeBox = document.getElementById('edgeCheckbox');
+const faceBox = document.getElementById('faceCheckbox');
+
+const fpsDisplay = document.getElementById('fps');
 
 let FOV = 1;
 let scale = 1;
 
+let enableVertices = true;
+let enableEdges = true;
+let enableFaces = true;
+
 let lightDirection = normalize({ x: -1, y: .3, z: 0 });
 let ambientLight = 0.1;
 
-scaleSlider.addEventListener('input', () => {
-	scale = Math.pow(10, parseFloat(scaleSlider.value));
-});
-
-fovSlider.addEventListener('input', () => {
-	FOV = Math.pow(10, parseFloat(fovSlider.value));
-});
+scaleSlider.addEventListener('input', () => { scale = Math.pow(10, parseFloat(scaleSlider.value)) });
+fovSlider.addEventListener('input', () => { FOV = Math.pow(10, parseFloat(fovSlider.value)) });
+vertexBox.addEventListener('change', () => { enableVertices = vertexBox.checked });
+edgeBox.addEventListener('change', () => { enableEdges = edgeBox.checked });
+faceBox.addEventListener('change', () => { enableFaces = faceBox.checked });
 
 let vertices = [];
 let edges = [];
@@ -187,9 +194,12 @@ function face(a, b, c, brightness = 1) {
 	let int_value = Math.floor(brightness * 255)
 	ctx.fillStyle = `rgba(${int_value},${int_value},${int_value},1)`
 	ctx.beginPath()
-	ctx.moveTo(UVtoPix(a.x, a.y).x, UVtoPix(a.x, a.y).y)
-	ctx.lineTo(UVtoPix(b.x, b.y).x, UVtoPix(b.x, b.y).y)
-	ctx.lineTo(UVtoPix(c.x, c.y).x, UVtoPix(c.x, c.y).y)
+	const Apix = UVtoPix(a.x, a.y)
+	const Bpix = UVtoPix(b.x, b.y)
+	const Cpix = UVtoPix(c.x, c.y)
+	ctx.moveTo(Apix.x, Apix.y)
+	ctx.lineTo(Bpix.x, Bpix.y)
+	ctx.lineTo(Cpix.x, Cpix.y)
 	ctx.closePath()
 	ctx.fill()
 }
@@ -244,7 +254,7 @@ function sortFacesByDepth(faces, vertices) {
 		for (let index of face) {
 			zSum += vertices[index].z
 		}
-		return { face: face, depth: zSum / face.length }
+		return { face: face, depth: zSum }
 	})
 
 	faceDepths.sort((a, b) => b.depth - a.depth)
@@ -252,10 +262,22 @@ function sortFacesByDepth(faces, vertices) {
 	return faceDepths.map(fd => fd.face)
 }
 
-
 let angle = 0
 
+let lastTime = 0
+let FPS = 0
+const smoothing = 0.9
+
 function update() {
+	if (lastTime !== 0) {
+		const deltaTime = performance.now() - lastTime;
+		const currentFPS = 1000 / deltaTime;
+		FPS = FPS * smoothing + currentFPS * (1 - smoothing);
+	}
+	lastTime = performance.now();
+
+	fpsDisplay.textContent = `FPS: ${FPS.toFixed(0)}`
+
 	angle += 0.01
 	clear()
 
@@ -263,42 +285,48 @@ function update() {
 	let rotated_vertices = rotateY(vertices, angle)
 	let moved_vertices = move(rotated_vertices, offset)
 
-	for (i in moved_vertices) {
-		c = moved_vertices[i]
-		let projected = cameraProjection(c.x, c.y, c.z)
-		if (c.z > 0) {
-			mark(projected.x, projected.y)
+	if (enableVertices) {
+		for (i in moved_vertices) {
+			c = moved_vertices[i]
+			let projected = cameraProjection(c.x, c.y, c.z)
+			if (c.z > 0) {
+				mark(projected.x, projected.y)
+			}
 		}
 	}
 
-	for (i in edges) {
-		a = moved_vertices[edges[i][0]]
-		b = moved_vertices[edges[i][1]]
-		let a_projected = cameraProjection(a.x, a.y, a.z)
-		let b_projected = cameraProjection(b.x, b.y, b.z)
-		if (a.z > 0 && b.z > 0) {
-			line(a_projected, b_projected)
+	if (enableEdges) {
+		for (i in edges) {
+			a = moved_vertices[edges[i][0]]
+			b = moved_vertices[edges[i][1]]
+			let a_projected = cameraProjection(a.x, a.y, a.z)
+			let b_projected = cameraProjection(b.x, b.y, b.z)
+			if (a.z > 0 && b.z > 0) {
+				line(a_projected, b_projected)
+			}
 		}
 	}
 
-	faces = sortFacesByDepth(faces, moved_vertices)
-
-	for (i in faces) {
-		a = moved_vertices[faces[i][0]]
-		b = moved_vertices[faces[i][1]]
-		c = moved_vertices[faces[i][2]]
-		let a_projected = cameraProjection(a.x, a.y, a.z)
-		let b_projected = cameraProjection(b.x, b.y, b.z)
-		let c_projected = cameraProjection(c.x, c.y, c.z)
-		let normal = calculateNormal(a, b, c)
-
-		let brightness = dotProduct(normal, lightDirection)
-		brightness = clamp(ambientLight, 1, brightness)
-
-		if (dotProduct(normal, a) < 0 && a.z > 0 && b.z > 0 && c.z > 0) {
-			face(a_projected, b_projected, c_projected, brightness)
+	if (enableFaces) {
+		faces = sortFacesByDepth(faces, moved_vertices)
+		for (i in faces) {
+			a = moved_vertices[faces[i][0]]
+			b = moved_vertices[faces[i][1]]
+			c = moved_vertices[faces[i][2]]
+			if (a.z > 0 && b.z > 0 && c.z > 0) {
+				let normal = calculateNormal(a, b, c)
+				if (dotProduct(normal, a)) {
+					let brightness = dotProduct(normal, lightDirection)
+					brightness = clamp(ambientLight, 1, brightness)
+					let a_projected = cameraProjection(a.x, a.y, a.z)
+					let b_projected = cameraProjection(b.x, b.y, b.z)
+					let c_projected = cameraProjection(c.x, c.y, c.z)
+					face(a_projected, b_projected, c_projected, brightness)
+				}
+			}
 		}
 	}
+	requestAnimationFrame(update)
 }
 
-setInterval(update, 1000 / 60)
+requestAnimationFrame(update)
