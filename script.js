@@ -276,7 +276,7 @@ function update() {
 	}
 	lastTime = performance.now();
 
-	fpsDisplay.textContent = `FPS: ${FPS.toFixed(0)}`
+	fpsDisplay.textContent = `${FPS.toFixed(0)}`
 
 	angle += 0.01
 	clear()
